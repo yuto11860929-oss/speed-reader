@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共通テスト速読トレーニング</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --accent-color: #e74c3c;
+            --button-color: #3498db;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            user-select: none;
+        }
+        #display-container {
+            font-size: 3rem;
+            font-weight: bold;
+            height: 4rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .red-letter { color: var(--accent-color); }
+        #info {
+            position: absolute;
+            top: 20px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+        #overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+            z-index: 10;
+        }
+        .hidden { display: none !important; }
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            background-color: var(--button-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .quiz-option {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            padding: 12px;
+            margin: 10px 0;
+            background: #f0f0f0;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .quiz-option:hover { background: #e0e0e0; }
+        #result-table { margin-top: 20px; text-align: left; }
+    </style>
+</head>
+<body onclick="handleTap()">
+
+    <div id="info">画面をタップして進む</div>
+    <div id="display-container"><span id="word-display">READY</span></div>
+
+    <div id="overlay">
+        <div id="content-area">
+            <h1>速読トレーニング</h1>
+            <p>ピーターおじさんの物語で速読練習を開始します。</p>
+            <button onclick="startApp()">開始する</button>
+        </div>
+    </div>
+
+    <script>
+        const fullText = `My uncle Peter has been working as an assistant manager at a department store for a number of years. He entered university after high school and completed his first year, but had to drop out for financial reasons. Peter has done well in his job but he needs a higher academic qualification in order to be promoted. He wanted to go back to university as a full-time student, but for many years this was not possible because he never had quite enough savings to be able to quit his job. Recently, however, Peter met by chance one of the department store’s suppliers who was busily typing at his computer in a coffee shop. He asked curiously, “Are you finishing up work?” To Peter’s surprise, the supplier replied, “No. I’m completing a term paper for my marketing class.” // The supplier went on to explain that he was a student enrolled at an “online university.” That was when my uncle realized that it is now possible to obtain a university education on the Internet. After checking various university websites, he discovered that Central University offered a college degree program in management that could be completed online. The program perfectly suited his needs and he decided to apply. Like students entering traditional universities, he submitted his test scores and high school grades as well as an essay, in which he discussed experiences and his goals. Once his application was completed and he was accepted, Peter, like other online students, had to pay his tuition by credit card. He then received a password which allowed him to log in to the university site as a student. He was also required to attach a video camera to his computer, which would allow instructors to see him and check his identity. Normally, a college degree program is completed in four years. However, because my uncle has a regular job, he can only take two or three courses a semester, which means that he will need more than four years to complete the degree. Online universities generally allow for longer periods of study ― typically up to ten years. My uncle planned to complete his degree in seven years. In the first semester, he enrolled in three courses: Introduction to Economics, Business Management, and Consumer Psychology.`;
+
+        const words = fullText.split(/\s+/);
+        let currentIndex = 0;
+        let startTime, totalTime = 0;
+        let isRunning = false;
+        let correctAnswers = 0;
+
+        const quizData = [
+            {
+                triggerIndex: words.indexOf("//") - 1, 
+                question: "【クイズ1】ピーターが大学を中退した主な理由は？",
+                options: ["成績不振", "経済的理由", "仕事の多忙"],
+                answer: 1
+            },
+            {
+                triggerIndex: words.length - 1,
+                question: "【クイズ2】ピーターは何年かけて学位を取る計画ですか？",
+                options: ["4年", "7年", "10年"],
+                answer: 1
+            }
+        ];
+        let currentQuiz = 0;
+
+        // "//" 記号を除去
+        const cleanWords = words.filter(w => w !== "//");
+
+        function startApp() {
+            document.getElementById('overlay').classList.add('hidden');
+            currentIndex = 0;
+            totalTime = 0;
+            correctAnswers = 0;
+            currentQuiz = 0;
+            isRunning = true;
+            startTime = performance.now();
+            showWord();
+        }
+
+        function showWord() {
+            const word = cleanWords[currentIndex];
+            const display = document.getElementById('word-display');
+            
+            // Spritzスタイルの色付け
+            const focusIndex = Math.floor((word.length - 1) / 2);
+            let html = "";
+            for(let i=0; i<word.length; i++) {
+                if(i === focusIndex) html += `<span class="red-letter">${word[i]}</span>`;
+                else html += word[i];
+            }
+            display.innerHTML = html;
+        }
+
+        function handleTap() {
+            if (!isRunning) return;
+
+            // クイズ判定
+            const targetIndex = words.indexOf(cleanWords[currentIndex]);
+            const quiz = quizData.find(q => q.triggerIndex === targetIndex);
+
+            if (quiz && currentQuiz < quizData.length) {
+                pauseAndShowQuiz(quiz);
+                return;
+            }
+
+            if (currentIndex < cleanWords.length - 1) {
+                currentIndex++;
+                showWord();
+            } else {
+                finishApp();
+            }
+        }
+
+        function pauseAndShowQuiz(quiz) {
+            totalTime += (performance.now() - startTime);
+            isRunning = false;
+            
+            const overlay = document.getElementById('overlay');
+            const content = document.getElementById('content-area');
+            overlay.classList.remove('hidden');
+            
+            let optionsHtml = quiz.options.map((opt, i) => 
+                `<div class="quiz-option" onclick="selectAnswer(${i}, ${quiz.answer})">${opt}</div>`
+            ).join('');
+            
+            content.innerHTML = `<h3>${quiz.question}</h3>${optionsHtml}`;
+        }
+
+        function selectAnswer(selected, correct) {
+            if (selected === correct) correctAnswers++;
+            currentQuiz++;
+            
+            if (currentIndex < cleanWords.length - 1) {
+                document.getElementById('overlay').classList.add('hidden');
+                isRunning = true;
+                currentIndex++;
+                startTime = performance.now();
+                showWord();
+            } else {
+                finishApp();
+            }
+        }
+
+        function finishApp() {
+            totalTime += (performance.now() - startTime);
+            isRunning = false;
+            
+            const wpm = Math.round((cleanWords.length / (totalTime / 1000)) * 60);
+            let evaluation = "";
+            if (wpm >= 130) evaluation = "<b style='color:green'>【高速】</b> 共通テストを余裕を持って解き終えられるスピードです！";
+            else if (wpm >= 80) evaluation = "<b style='color:orange'>【中速】</b> 平均的な速度です。後半の時間不足に注意しましょう。";
+            else evaluation = "<b style='color:red'>【低速】</b> 精読はできていますが、速読の練習が必要です。";
+
+            const overlay = document.getElementById('overlay');
+            const content = document.getElementById('content-area');
+            overlay.classList.remove('hidden');
+
+            content.innerHTML = `
+                <h2>トレーニング結果</h2>
+                <div id="result-table">
+                    <p><strong>正答率:</strong> ${correctAnswers} / ${quizData.length}</p>
+                    <p><strong>あなたのWPM:</strong> ${wpm}</p>
+                    <p><strong>判定:</strong> ${evaluation}</p>
+                </div>
+                <button onclick="location.reload()">もう一度挑戦する</button>
+            `;
+        }
+    </script>
+</body>
+</html>
